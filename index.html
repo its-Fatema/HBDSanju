@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Happy Birthday Sanjida</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #050408;
+      color: #f8ece6;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    canvas {
+      display: block;
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    #fwCanvas {
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    #bouquetCanvas {
+      z-index: 2;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #bouquetCanvas:active {
+      cursor: grabbing;
+    }
+
+    .serif-display {
+      font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .glass-pill {
+      background: rgba(16, 12, 20, 0.62);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 224, 210, 0.14);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    /* Upper open-sky title reveal (strictly above bouquet safe zone) */
+    #mainTitleWrap {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      pointer-events: none;
+      padding: clamp(18px, 4.5vh, 48px) 16px 0;
+      opacity: 0;
+      transform: translateY(10px) scale(0.96);
+      transition: opacity 1.3s cubic-bezier(0.22, 1, 0.36, 1), transform 1.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #mainTitleWrap.revealed {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    #heroTitle {
+      text-shadow:
+        0 0 26px rgba(255, 198, 168, 0.42),
+        0 0 56px rgba(255, 146, 156, 0.22),
+        0 2px 14px rgba(0, 0, 0, 0.9);
+      transition: text-shadow 0.45s ease;
+    }
+
+    /* Floating short wishes strictly positioned in empty side/upper spaces */
+    #wishesLayer {
+      position: fixed;
+      inset: 0;
+      z-index: 8;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .wish-item {
+      position: absolute;
+      transform: translate(-50%, -50%) translateY(8px);
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 1.15s ease, transform 3.8s ease-out;
+      text-shadow: 0 0 18px currentColor, 0 2px 10px rgba(0, 0, 0, 0.9);
+    }
+
+    .wish-item.visible {
+      opacity: 0.92;
+      transform: translate(-50%, -50%) translateY(-6px);
+    }
+
+    .wish-item.fading {
+      opacity: 0;
+      transform: translate(-50%, -50%) translateY(-16px);
+    }
+
+    @keyframes subtleFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
+
+    .float-pill {
+      animation: subtleFloat 3.4s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-[#050408] text-[#f8ece6]">
+
+  <!-- Background Layer: Classic Circular Fireworks & Luminous Orb -->
+  <canvas id="fwCanvas" aria-hidden="true"></canvas>
+
+  <!-- Foreground Layer: Dense 3D ASCII Tulip Bouquet -->
+  <canvas id="bouquetCanvas" aria-label="Interactive 3D ASCII Birthday Tulip Bouquet for Sanjida"></canvas>
+
+  <!-- Empty-space Floating Birthday Wishes -->
+  <div id="wishesLayer" aria-hidden="true"></div>
+
+  <!-- Main Title (Revealed when the glowing orb bursts above the bouquet) -->
+  <header id="mainTitleWrap">
+    <div class="mono mb-1 text-[10px] sm:text-[11px] uppercase tracking-[0.34em] text-[#ffd4c2]/65">
+      With Warmest Wishes
+    </div>
+    <h1
+      id="heroTitle"
+      class="serif-display text-4xl font-semibold tracking-tight text-[#fff6f0] sm:text-5xl md:text-[60px] leading-[1.05]"
+    >
+      Happy Birthday <span class="italic font-medium text-[#ffd0be]">Sanjida</span>
+    </h1>
+  </header>
+
+  <!-- Minimal Unobtrusive Top-Right Controls: Replay & Mute/Unmute -->
+  <div class="fixed top-4 right-4 z-30 flex items-center gap-2 sm:top-5 sm:right-5">
+    <button
+      id="replayBtn"
+      type="button"
+      title="Replay Choreography"
+      aria-label="Replay"
+      class="glass-pill flex h-9 w-9 items-center justify-center rounded-full text-[#ffe8dc]/85 transition hover:border-[#ffb3a0]/45 hover:text-white active:scale-95"
+    >
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 103-6.708L3 8" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v5h5" />
+      </svg>
+    </button>
+
+    <button
+      id="soundBtn"
+      type="button"
+      title="Toggle Music Box &amp; Sounds"
+      aria-label="Toggle Sound"
+      class="glass-pill flex h-9 w-9 items-center justify-center rounded-full text-[#ffe8dc]/85 transition hover:border-[#ffb3a0]/45 hover:text-white active:scale-95"
+    >
+      <svg id="iconMuted" class="h-4 w-4 text-[#ffbfa8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6" />
+      </svg>
+      <svg id="iconSoundOn" class="hidden h-4 w-4 text-[#ffb3a0]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- Minimal Bottom Pill to Unlock Audio (Does not cover the bouquet) -->
+  <div id="beginPillWrap" class="fixed bottom-4 inset-x-0 z-20 flex justify-center px-4 sm:bottom-5">
+    <button
+      id="beginBtn"
+      type="button"
+      class="glass-pill float-pill flex items-center gap-2 rounded-full px-4 py-2 text-[11px] font-medium tracking-wider uppercase text-[#fff0e6]/90 transition hover:border-[#ffb3a0]/50 active:scale-95"
+    >
+      <span class="inline-block h-1.5 w-1.5 rounded-full bg-[#ffaa8a] shadow-[0_0_8px_#ffaa8a]"></span>
+      <span>Tap to Begin Music</span>
+    </button>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 1. Constants & Harmonized Palette
+      // ============================================================
+      const WISHES = [
+        'Wishing you joy & warmth',
+        'May your year bloom brightly',
+        'Always stay happy & healthy',
+        'Cheers to a wonderful year',
+        'Sending lots of good wishes',
+        'Keep shining, Sanjida'
+      ];
+
+      // Champagne gold, soft rose, warm coral, lavender, pale peach
+      const FIREWORK_HUES = [40, 344, 16, 276, 26, 352];
+
+      const TULIP_PALETTE = {
+        base: [248, 226, 166],
+        deep: [204, 28, 86],
+        mid: [246, 108, 146],
+        edge: [255, 232, 226],
+        ribbonLight: [255, 190, 210],
+        ribbonMid: [232, 92, 134],
+        ribbonDeep: [130, 28, 62],
+        paperLight: [250, 228, 196],
+        paperDeep: [108, 78, 56],
+        blossomA: [255, 248, 245],
+        blossomB: [255, 200, 214],
+        blossomC: [206, 232, 198]
+      };
+
+      const WORD_STREAMS = {
+        petal: 'tulip{}bloom()tulip()(;)petal{}',
+        paper: 'paper[]=wrap=fold[]paper[]=:;',
+        ribbon: 'ribbon[]bow()silk[]tie()=-',
+        leaf: 'leaf()leaf;,leaf()leaf;leaf[]',
+        stem: 'stem()stem||;stem()stem|',
+        blossom: '@**o@*o**'
+      };
+
+      const LIGHT_DIR = normalize([-0.58, 0.56, 0.59]);
+      const MAT_NONE = 0, MAT_PETAL = 1, MAT_PAPER = 2, MAT_RIBBON = 3, MAT_LEAF = 4, MAT_STEM = 5, MAT_BLOSSOM = 6, MAT_DEW = 7;
+
+      // ============================================================
+      // 2. DOM References & Offscreen Canvases
+      // ============================================================
+      const fwCanvas = document.getElementById('fwCanvas');
+      const fwCtx = fwCanvas.getContext('2d');
+      const bouquetCanvas = document.getElementById('bouquetCanvas');
+      const bCtx = bouquetCanvas.getContext('2d');
+      const mainTitleWrap = document.getElementById('mainTitleWrap');
+      const heroTitle = document.getElementById('heroTitle');
+      const wishesLayer = document.getElementById('wishesLayer');
+      const replayBtn = document.getElementById('replayBtn');
+      const soundBtn = document.getElementById('soundBtn');
+      const iconMuted = document.getElementById('iconMuted');
+      const iconSoundOn = document.getElementById('iconSoundOn');
+      const beginPillWrap = document.getElementById('beginPillWrap');
+      const beginBtn = document.getElementById('beginBtn');
+
+      const textCanvas = document.createElement('canvas');
+      const textCtx = textCanvas.getContext('2d');
+      const glowCanvas = document.createElement('canvas');
+      const glowCtx = glowCanvas.getContext('2d');
+
+      // ============================================================
+      // 3. Choreography State & Bouquet Safe Zone
+      // ============================================================
+      const state = {
+        elapsed: 0,
+        phase: 'bouquet', // 'bouquet' -> 'orb' -> 'celebrate'
+        orbLaunched: false,
+        titleRevealed: false,
+        bouquetOpacity: 0,
+        bloom: 0.25,
+        yawDeg: -16,
+        targetYawDeg: -16,
+        pitchDeg: 10,
+        time: 0,
+        dragging: false,
+        lastX: 0,
+        audioEnabled: false,
+        flashIntensity: 0,
+        flashRgb: [255, 198, 178],
+        wishIndex: 0,
+        fwTimer: 0,
+        wishTimer: 0
+      };
+
+      let viewW = 0, viewH = 0, dpr = 1;
+      let cellW = 7, cellH = 8, cols = 0, rows = 0;
+      let zBuf = new Float32Array(0);
+      let matBuf = new Uint8Array(0);
+      let lightBuf = new Float32Array(0);
+      let rimBuf = new Float32Array(0);
+      let uBuf = new Float32Array(0);
+      let vBuf = new Float32Array(0);
+
+      // Explicit exclusion box around the bouquet so no burst or wish overlaps it
+      function getBouquetSafeZone() {
+        const isMobile = viewW < 640;
+        const halfW = isMobile ? viewW * 0.38 : Math.min(265, viewW * 0.24);
+        const cx = viewW * 0.5;
+        return {
+          left: cx - halfW,
+          right: cx + halfW,
+          top: isMobile ? viewH * 0.44 : viewH * 0.36,
+          bottom: viewH,
+          cx,
+          topCenterY: isMobile ? viewH * 0.48 : viewH * 0.44
+        };
+      }
+
+      // ============================================================
+      // 4. Web Audio API Music Box & Soft Muffled Firework Pops
+      // ============================================================
+      const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+      let audioCtx = null;
+      let noiseBuffer = null;
+      let musicTimer = null;
+
+      const HAPPY_BIRTHDAY_TUNE = [
+        { n: 392, d: 310 }, { n: 392, d: 310 }, { n: 440, d: 620 }, { n: 392, d: 620 }, { n: 523, d: 620 }, { n: 493, d: 1180 },
+        { n: 392, d: 310 }, { n: 392, d: 310 }, { n: 440, d: 620 }, { n: 392, d: 620 }, { n: 587, d: 620 }, { n: 523, d: 1180 },
+        { n: 392, d: 310 }, { n: 392, d: 310 }, { n: 783, d: 620 }, { n: 659, d: 620 }, { n: 523, d: 620 }, { n: 493, d: 620 }, { n: 440, d: 620 },
+        { n: 698, d: 310 }, { n: 698, d: 310 }, { n: 659, d: 620 }, { n: 523, d: 620 }, { n: 587, d: 620 }, { n: 523, d: 1220 }
+      ];
+
+      function ensureAudio() {
+        if (!AudioCtxClass) return;
+        if (!audioCtx) {
+          audioCtx = new AudioCtxClass();
+          const len = audioCtx.sampleRate * 1.2;
+          noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+          const ch = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      }
+
+      function playNote(freq, durMs) {
+        if (!state.audioEnabled || !audioCtx || audioCtx.state !== 'running') return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(0.065, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + durMs / 1000);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + durMs / 1000 + 0.02);
+      }
+
+      function startMusic() {
+        stopMusic();
+        let i = 0;
+        const step = () => {
+          if (!state.audioEnabled) return;
+          const note = HAPPY_BIRTHDAY_TUNE[i % HAPPY_BIRTHDAY_TUNE.length];
+          playNote(note.n, note.d);
+          i++;
+          musicTimer = setTimeout(step, note.d);
+        };
+        step();
+      }
+
+      function stopMusic() {
+        if (musicTimer) {
+          clearTimeout(musicTimer);
+          musicTimer = null;
+        }
+      }
+
+      function playSoftPop(isBig = false) {
+        if (!state.audioEnabled || !audioCtx || !noiseBuffer || audioCtx.state !== 'running') return;
+        const now = audioCtx.currentTime;
+
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(isBig ? 92 : 76, now);
+        osc.frequency.exponentialRampToValueAtTime(16, now + 0.42);
+        g.gain.setValueAtTime(isBig ? 0.12 : 0.075, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.44);
+
+        const src = audioCtx.createBufferSource();
+        src.buffer = noiseBuffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = isBig ? 650 : 480;
+        const ng = audioCtx.createGain();
+        ng.gain.setValueAtTime(isBig ? 0.065 : 0.042, now);
+        ng.gain.exponentialRampToValueAtTime(0.005, now + 0.3);
+        src.connect(filter);
+        filter.connect(ng);
+        ng.connect(audioCtx.destination);
+        src.start(now);
+        src.stop(now + 0.32);
+      }
+
+      function setAudio(enabled) {
+        state.audioEnabled = enabled;
+        if (enabled) {
+          ensureAudio();
+          iconMuted.classList.add('hidden');
+          iconSoundOn.classList.remove('hidden');
+          beginPillWrap.classList.add('opacity-0', 'pointer-events-none');
+          startMusic();
+        } else {
+          iconMuted.classList.remove('hidden');
+          iconSoundOn.classList.add('hidden');
+          stopMusic();
+        }
+      }
+
+      // ============================================================
+      // 5. Math Utilities
+      // ============================================================
+      function createRng(seed) {
+        let s = seed >>> 0;
+        return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+      }
+
+      function normalize(v) {
+        const len = Math.hypot(v[0], v[1], v[2]) || 1;
+        return [v[0] / len, v[1] / len, v[2] / len];
+      }
+
+      function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+      function lerp(a, b, t) { return a + (b - a) * t; }
+      function easeOutCubic(t) { return 1 - Math.pow(1 - clamp(t, 0, 1), 3); }
+      function rotX(x, y, z, c, s) { return [x, y * c - z * s, y * s + z * c]; }
+      function rotY(x, y, z, c, s) { return [x * c + z * s, y, -x * s + z * c]; }
+      function rotZ(x, y, z, c, s) { return [x * c - y * s, x * s + y * c, z]; }
+
+      function hslToRgb(h, s, l) {
+        const c = (1 - Math.abs(2 * l - 1)) * s;
+        const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+        const m = l - c / 2;
+        let r = 0, g = 0, b = 0;
+        if (h < 60) { r = c; g = x; }
+        else if (h < 120) { r = x; g = c; }
+        else if (h < 180) { g = c; b = x; }
+        else if (h < 240) { g = x; b = c; }
+        else if (h < 300) { r = x; b = c; }
+        else { r = c; b = x; }
+        return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+      }
+
+      // ============================================================
+      // 6. Luminous Orb, Classic Circular Fireworks & Wishes
+      // ============================================================
+      let fireworks = [];
+      let particles = [];
+      let skyGlows = [];
+      let risingOrb = null;
+      let activeWishes = [];
+
+      function pickHue() {
+        const base = FIREWORK_HUES[Math.floor(Math.random() * FIREWORK_HUES.length)];
+        return (base + (Math.random() - 0.5) * 12 + 360) % 360;
+      }
+
+      class SkyGlow {
+        constructor(x, y, hue, isMain) {
+          this.x = x; this.y = y; this.hue = hue;
+          this.alpha = isMain ? 0.22 : 0.11;
+          this.radius = Math.max(viewW, viewH) * (isMain ? 0.36 : 0.24);
+          this.decay = isMain ? 0.0055 : 0.007;
+        }
+        update() { this.alpha -= this.decay; return this.alpha <= 0; }
+        draw() {
+          fwCtx.save();
+          fwCtx.globalCompositeOperation = 'lighter';
+          const grad = fwCtx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.radius);
+          grad.addColorStop(0, `hsla(${this.hue}, 90%, 68%, ${this.alpha})`);
+          grad.addColorStop(0.5, `hsla(${this.hue}, 82%, 56%, ${this.alpha * 0.28})`);
+          grad.addColorStop(1, `hsla(${this.hue}, 82%, 50%, 0)`);
+          fwCtx.fillStyle = grad;
+          fwCtx.beginPath();
+          fwCtx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+          fwCtx.fill();
+          fwCtx.restore();
+        }
+      }
+
+      class RisingOrb {
+        constructor(x, startY, targetY) {
+          this.x = x;
+          this.y = startY;
+          this.startY = startY;
+          this.targetY = targetY;
+          this.progress = 0;
+          this.duration = 1.15;
+          this.trail = [];
+        }
+        update(dt) {
+          this.progress += dt / this.duration;
+          const e = easeOutCubic(this.progress);
+          this.y = lerp(this.startY, this.targetY, e);
+          this.trail.push({ x: this.x, y: this.y });
+          if (this.trail.length > 22) this.trail.shift();
+
+          if (this.progress >= 1) {
+            createBurst(this.x, this.y, 34, true);
+            revealMainTitle();
+            return true;
+          }
+          return false;
+        }
+        draw() {
+          fwCtx.save();
+          fwCtx.globalCompositeOperation = 'lighter';
+          // Delicate luminous trail
+          if (this.trail.length > 1) {
+            for (let i = 1; i < this.trail.length; i++) {
+              const t = i / this.trail.length;
+              fwCtx.strokeStyle = `rgba(255, 198, 172, ${t * 0.72})`;
+              fwCtx.lineWidth = t * 4.2;
+              fwCtx.lineCap = 'round';
+              fwCtx.beginPath();
+              fwCtx.moveTo(this.trail[i - 1].x, this.trail[i - 1].y);
+              fwCtx.lineTo(this.trail[i].x, this.trail[i].y);
+              fwCtx.stroke();
+            }
+          }
+          // Glowing rose-gold core orb
+          const r = 24;
+          const g = fwCtx.createRadialGradient(this.x, this.y, 0, this.x, this.y, r);
+          g.addColorStop(0, 'rgba(255, 248, 236, 1)');
+          g.addColorStop(0.28, 'rgba(255, 192, 168, 0.85)');
+          g.addColorStop(1, 'rgba(255, 128, 148, 0)');
+          fwCtx.fillStyle = g;
+          fwCtx.beginPath();
+          fwCtx.arc(this.x, this.y, r, 0, Math.PI * 2);
+          fwCtx.fill();
+          fwCtx.restore();
+        }
+      }
+
+      class ClassicFirework {
+        constructor(targetX, targetY) {
+          this.x = targetX;
+          this.startX = targetX + (Math.random() - 0.5) * 18;
+          this.y = viewH + 8;
+          this.targetX = targetX;
+          this.targetY = targetY;
+          this.hue = pickHue();
+          this.history = [];
+        }
+        update() {
+          this.history.push({ x: this.x, y: this.y });
+          if (this.history.length > 10) this.history.shift();
+          const dy = this.targetY - this.y;
+          this.y += dy * 0.055 - 2.2;
+          this.x += (this.targetX - this.x) * 0.04;
+          if (Math.abs(dy) < 10 || this.y <= this.targetY) {
+            createBurst(this.x, this.y, this.hue, false);
+            return true;
+          }
+          return false;
+        }
+        draw() {
+          if (this.history.length < 2) return;
+          fwCtx.save();
+          fwCtx.globalCompositeOperation = 'lighter';
+          fwCtx.beginPath();
+          fwCtx.moveTo(this.history[0].x, this.history[0].y);
+          for (let i = 1; i < this.history.length; i++) {
+            fwCtx.lineTo(this.history[i].x, this.history[i].y);
+          }
+          fwCtx.strokeStyle = `hsla(${this.hue}, 90%, 74%, 0.72)`;
+          fwCtx.lineWidth = 1.8;
+          fwCtx.lineCap = 'round';
+          fwCtx.stroke();
+          fwCtx.restore();
+        }
+      }
+
+      class BurstParticle {
+        constructor(x, y, hue, speed, angle, isMain) {
+          this.x = x; this.y = y;
+          this.hue = (hue + (Math.random() - 0.5) * 18 + 360) % 360;
+          this.lightness = isMain ? 70 + Math.random() * 22 : 64 + Math.random() * 22;
+          this.vx = Math.cos(angle) * speed;
+          this.vy = Math.sin(angle) * speed;
+          this.friction = 0.962;
+          this.gravity = 0.036;
+          this.alpha = 1;
+          this.decay = Math.random() * 0.011 + 0.0065;
+          this.history = [];
+        }
+        update() {
+          this.history.push({ x: this.x, y: this.y });
+          if (this.history.length > 6) this.history.shift();
+          this.vx *= this.friction;
+          this.vy *= this.friction;
+          this.vy += this.gravity;
+          this.x += this.vx;
+          this.y += this.vy;
+          this.alpha -= this.decay;
+          return this.alpha <= 0;
+        }
+        draw() {
+          fwCtx.save();
+          fwCtx.globalAlpha = this.alpha;
+          fwCtx.beginPath();
+          fwCtx.moveTo(this.history[0]?.x || this.x, this.history[0]?.y || this.y);
+          for (let i = 1; i < this.history.length; i++) {
+            fwCtx.lineTo(this.history[i].x, this.history[i].y);
+          }
+          fwCtx.strokeStyle = `hsl(${this.hue}, 92%, ${this.lightness}%)`;
+          fwCtx.lineWidth = 1.9;
+          fwCtx.lineCap = 'round';
+          fwCtx.stroke();
+          fwCtx.restore();
+        }
+      }
+
+      // Strictly circular chrysanthemum/peony bursts (NO hearts)
+      function createBurst(x, y, hue, isMain = false) {
+        playSoftPop(isMain);
+        skyGlows.push(new SkyGlow(x, y, hue, isMain));
+
+        const rings = isMain ? 2 : 1;
+        for (let r = 0; r < rings; r++) {
+          const count = isMain ? (r === 0 ? 52 : 34) : 44;
+          const baseSpeed = isMain ? (r === 0 ? 4.8 : 2.9) : (2.7 + Math.random() * 1.1);
+          for (let i = 0; i < count; i++) {
+            const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.08;
+            const speed = baseSpeed * (0.86 + Math.random() * 0.24);
+            particles.push(new BurstParticle(x, y, hue, speed, angle, isMain));
+          }
+        }
+
+        const rgb = hslToRgb(hue, 0.85, 0.72);
+        state.flashRgb = rgb;
+        state.flashIntensity = Math.min(0.95, state.flashIntensity + (isMain ? 0.8 : 0.35));
+        heroTitle.style.textShadow = `0 0 28px rgba(${rgb[0]},${rgb[1]},${rgb[2]},0.6), 0 0 58px rgba(${rgb[0]},${rgb[1]},${rgb[2]},0.28), 0 2px 14px rgba(0,0,0,0.9)`;
+      }
+
+      // Choose a firework target strictly inside the empty spaces outside the bouquet safe zone
+      function pickEmptySpacePoint() {
+        const safe = getBouquetSafeZone();
+        const isMobile = viewW < 640;
+
+        if (isMobile) {
+          // On narrow screens, burst in the open band below the main title and above the bouquet
+          const x = Math.random() < 0.5
+            ? viewW * (0.14 + Math.random() * 0.22)
+            : viewW * (0.64 + Math.random() * 0.22);
+          const y = viewH * (0.24 + Math.random() * 0.14);
+          return { x, y };
+        }
+
+        const onLeft = Math.random() < 0.5;
+        const marginX = Math.max(70, viewW * 0.07);
+        const x = onLeft
+          ? marginX + Math.random() * Math.max(20, safe.left - marginX - 40)
+          : (safe.right + 40) + Math.random() * Math.max(20, viewW - marginX - (safe.right + 40));
+        const y = viewH * (0.18 + Math.random() * 0.38);
+        return { x, y };
+      }
+
+      // Gently fade a short wish in an empty space (never overlapping bouquet or title)
+      function spawnWish() {
+        if (activeWishes.length >= 2) return;
+        const safe = getBouquetSafeZone();
+        const isMobile = viewW < 640;
+        const text = WISHES[state.wishIndex % WISHES.length];
+        state.wishIndex++;
+
+        const el = document.createElement('div');
+        el.className = 'wish-item';
+        el.textContent = text;
+
+        let x, y;
+        if (isMobile) {
+          // Cleanly centered in the open sky strip between main title and bouquet
+          x = viewW * 0.5;
+          y = viewH * 0.33;
+          el.style.fontSize = '19px';
+        } else {
+          const useLeft = state.wishIndex % 2 === 1;
+          x = useLeft ? safe.left * 0.5 : safe.right + (viewW - safe.right) * 0.5;
+          y = viewH * (0.34 + Math.random() * 0.24);
+          el.style.fontSize = `${Math.min(24, Math.max(17, viewW * 0.016))}px`;
+        }
+
+        const hue = pickHue();
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
+        el.style.color = `hsl(${hue}, 82%, 86%)`;
+
+        wishesLayer.appendChild(el);
+        const record = { el };
+        activeWishes.push(record);
+
+        requestAnimationFrame(() => el.classList.add('visible'));
+
+        setTimeout(() => {
+          el.classList.remove('visible');
+          el.classList.add('fading');
+          setTimeout(() => {
+            el.remove();
+            activeWishes = activeWishes.filter((w) => w !== record);
+          }, 1250);
+        }, 3200);
+      }
+
+      function revealMainTitle() {
+        state.titleRevealed = true;
+        state.phase = 'celebrate';
+        mainTitleWrap.classList.add('revealed');
+        state.fwTimer = 0.55;
+        state.wishTimer = 1.1;
+      }
+
+      function renderFireworks(dt) {
+        fwCtx.globalCompositeOperation = 'source-over';
+        fwCtx.fillStyle = 'rgba(5, 4, 8, 0.22)';
+        fwCtx.fillRect(0, 0, viewW, viewH);
+
+        // Subtle warm ambient background gradient
+        const amb = fwCtx.createRadialGradient(viewW * 0.5, viewH * 0.65, 20, viewW * 0.5, viewH * 0.65, Math.max(viewW, viewH) * 0.6);
+        amb.addColorStop(0, 'rgba(62, 24, 38, 0.08)');
+        amb.addColorStop(1, 'rgba(5, 4, 8, 0)');
+        fwCtx.fillStyle = amb;
+        fwCtx.fillRect(0, 0, viewW, viewH);
+
+        fwCtx.globalCompositeOperation = 'lighter';
+        for (let i = skyGlows.length - 1; i >= 0; i--) {
+          skyGlows[i].draw();
+          if (skyGlows[i].update()) skyGlows.splice(i, 1);
+        }
+        if (risingOrb) {
+          risingOrb.draw();
+          if (risingOrb.update(dt)) risingOrb = null;
+        }
+        for (let i = fireworks.length - 1; i >= 0; i--) {
+          fireworks[i].draw();
+          if (fireworks[i].update()) fireworks.splice(i, 1);
+        }
+        for (let i = particles.length - 1; i >= 0; i--) {
+          particles[i].draw();
+          if (particles[i].update()) particles.splice(i, 1);
+        }
+
+        if (state.flashIntensity > 0) {
+          state.flashIntensity = Math.max(0, state.flashIntensity - dt * 1.1);
+        }
+
+        // Step 3: Periodic non-overlapping fireworks & wishes
+        if (state.phase === 'celebrate') {
+          state.fwTimer -= dt;
+          if (state.fwTimer <= 0) {
+            const pt = pickEmptySpacePoint();
+            fireworks.push(new ClassicFirework(pt.x, pt.y));
+            state.fwTimer = 1.45 + Math.random() * 1.3;
+          }
+
+          state.wishTimer -= dt;
+          if (state.wishTimer <= 0) {
+            spawnWish();
+            state.wishTimer = viewW < 640 ? 4.8 : 3.2;
+          }
+        }
+      }
+
+      // ============================================================
+      // 7. Dense 3D ASCII Tulip Bouquet (Smaller Sleeker Wrapper)
+      // ============================================================
+      let staticPts = [];
+      let tulipDefs = [];
+      let dustParticles = [];
+
+      function buildGeometry() {
+        const rng = createRng(20261225);
+        staticPts = [];
+        tulipDefs = [];
+        const tieY = -0.34;
+
+        // 12 lush tulips framed prominently above a sleek lower wrapper
+        const layoutXY = [
+          [0.0, 0.04, 1.12],
+          [-0.45, 0.32, 1.07],
+          [0.46, 0.28, 1.08],
+          [-0.42, -0.30, 1.04],
+          [0.44, -0.28, 1.05],
+          [-0.88, 0.12, 1.03],
+          [0.88, 0.08, 1.04],
+          [-0.78, -0.42, 0.99],
+          [0.76, -0.44, 1.0],
+          [-0.02, -0.60, 1.01],
+          [-0.30, 0.64, 1.01],
+          [0.32, 0.62, 1.02]
+        ];
+
+        layoutXY.forEach(([lx, lz, sc], idx) => {
+          const x = lx * 1.0;
+          const z = lz * 0.84;
+          const domeY = 1.36 - 0.22 * x * x - 0.38 * (z * z) - 0.12 * z + (rng() - 0.5) * 0.04;
+          const angle = Math.atan2(z, x);
+          const radial = Math.hypot(x, z);
+          const tiltMag = radial * 0.42;
+          tulipDefs.push({
+            x, y: domeY, z,
+            tiltX: Math.sin(angle) * tiltMag,
+            tiltZ: -Math.cos(angle) * tiltMag,
+            yaw: idx * 1.15 + rng() * 0.5,
+            scale: sc * 1.14,
+            dewdrops: [[0.62, -0.22], [0.76, 0.30]]
+          });
+
+          const sSteps = 56, rSteps = 4;
+          for (let s = 0; s <= sSteps; s++) {
+            const t = s / sSteps;
+            const u = 1 - t;
+            const cx = u * u * (x * 0.12) + 2 * u * t * (x * 0.05) + t * t * x;
+            const cy = u * u * (-1.58) + 2 * u * t * tieY + t * t * (domeY - 0.08);
+            const cz = u * u * (z * 0.12) + 2 * u * t * (z * 0.05) + t * t * z;
+            for (let ri = 0; ri < rSteps; ri++) {
+              const a = (ri / rSteps) * Math.PI * 2;
+              staticPts.push({
+                x: cx + Math.cos(a) * 0.036, y: cy, z: cz + Math.sin(a) * 0.036,
+                nx: Math.cos(a), ny: 0.15, nz: Math.sin(a),
+                mat: MAT_STEM, u: t, v: 0.5
+              });
+            }
+          }
+        });
+
+        // Graceful dark-green arching leaves peeking cleanly around blooms
+        for (let l = 0; l < 14; l++) {
+          const angle = (l / 14) * Math.PI * 2 + (rng() - 0.5) * 0.16;
+          const isBack = Math.sin(angle) < 0;
+          const len = (isBack ? 1.56 : 1.24) + rng() * 0.2;
+          const spread = 0.82 + rng() * 0.28;
+          for (let iu = 0; iu <= 40; iu++) {
+            const u = iu / 40;
+            const width = Math.sin(Math.pow(u, 0.72) * Math.PI) * 0.25;
+            for (let iv = -10; iv <= 10; iv++) {
+              const v = iv / 10;
+              const r = 0.16 + Math.pow(u, 1.05) * spread;
+              const ly = -0.18 + u * len - u * u * 0.36;
+              const cup = (1 - v * v) * 0.045;
+              staticPts.push({
+                x: Math.cos(angle) * (r + cup) - Math.sin(angle) * (v * width),
+                y: ly,
+                z: Math.sin(angle) * (r + cup) + Math.cos(angle) * (v * width),
+                nx: Math.cos(angle) * 0.72 - Math.sin(angle) * v * 0.5,
+                ny: 0.58 - u * 0.25,
+                nz: Math.sin(angle) * 0.72 + Math.cos(angle) * v * 0.5,
+                mat: MAT_LEAF, u, v: (v + 1) * 0.5
+              });
+            }
+          }
+        }
+
+        // Delicate tiny white/blush filler blossoms
+        for (let c = 0; c < 18; c++) {
+          const angle = (c / 18) * Math.PI * 2 + rng() * 0.24;
+          const rad = 0.78 + rng() * 0.42;
+          const cx = Math.cos(angle) * rad, cz = Math.sin(angle) * rad, cy = 0.72 + rng() * 0.46;
+          for (let b = 0; b < 9; b++) {
+            const bx = cx + (rng() - 0.5) * 0.28, by = cy + (rng() - 0.5) * 0.22, bz = cz + (rng() - 0.5) * 0.28;
+            for (let k = 0; k < 5; k++) {
+              staticPts.push({
+                x: bx + (rng() - 0.5) * 0.045, y: by + (rng() - 0.5) * 0.045, z: bz + (rng() - 0.5) * 0.045,
+                nx: Math.cos(angle), ny: 0.78, nz: Math.sin(angle),
+                mat: MAT_BLOSSOM, u: b % 3, v: 0.5
+              });
+            }
+          }
+        }
+
+        // SMALLER, sleeker cream wrapping paper cone so flowers stand out clearly
+        for (let layer = 0; layer < 2; layer++) {
+          const ySteps = 64, aSteps = 112;
+          const yMin = -1.56;
+          const yMax = layer === 0 ? 0.56 : 0.68; // noticeably lower & sleeker
+          const rBoost = layer === 0 ? 0.0 : 0.1;
+          for (let iy = 0; iy <= ySteps; iy++) {
+            const t = iy / ySteps;
+            const yBase = lerp(yMin, yMax, t);
+            const distFromTie = yBase - tieY;
+            const baseR = distFromTie >= 0
+              ? 0.21 + Math.pow(distFromTie / 1.05, 1.06) * (0.78 + rBoost)
+              : 0.21 + Math.pow(Math.abs(distFromTie) / 1.25, 1.08) * (0.36 + rBoost * 0.4);
+            for (let ia = 0; ia < aSteps; ia++) {
+              const ang = (ia / aSteps) * Math.PI * 2;
+              const pleat = Math.sin(ang * (layer === 0 ? 6 : 5) + layer * 0.9) * 0.065 * t
+                          + Math.cos(ang * 10 + layer * 1.4) * 0.018 * t;
+              const backLift = Math.max(0, -Math.sin(ang)) * 0.18 * Math.pow(t, 1.15);
+              const r = baseR + pleat;
+              const pleatSlope = Math.cos(ang * (layer === 0 ? 6 : 5) + layer * 0.9) * 0.42 * t;
+              staticPts.push({
+                x: Math.cos(ang) * r, y: yBase + backLift, z: Math.sin(ang) * r,
+                nx: Math.cos(ang) - Math.sin(ang) * pleatSlope, ny: 0.26 + (t > 0.9 ? 0.3 : 0), nz: Math.sin(ang) + Math.cos(ang) * pleatSlope,
+                mat: MAT_PAPER, u: t, v: pleat > 0 ? 1 : 0
+              });
+            }
+          }
+        }
+
+        // Neat pink ribbon bow with shorter silky tails
+        for (let row = 0; row < 9; row++) {
+          const v = row / 8 - 0.5;
+          const y = tieY + v * 0.19;
+          for (let i = 0; i < 100; i++) {
+            const ang = (i / 100) * Math.PI * 2;
+            const r = 0.265 - v * v * 0.018;
+            staticPts.push({
+              x: Math.cos(ang) * r, y, z: Math.sin(ang) * r,
+              nx: Math.cos(ang), ny: v * 0.4, nz: Math.sin(ang),
+              mat: MAT_RIBBON, u: 0.5 + v * 0.6, v: 0.5
+            });
+          }
+        }
+
+        const knotZ = 0.295;
+        for (let iu = 0; iu < 16; iu++) {
+          const theta = (iu / 15) * Math.PI;
+          for (let iv = 0; iv < 22; iv++) {
+            const phi = (iv / 22) * Math.PI * 2;
+            const kx = Math.sin(theta) * Math.cos(phi) * 0.095;
+            const ky = Math.sin(theta) * Math.sin(phi) * 0.075;
+            const kz = Math.cos(theta) * 0.055;
+            staticPts.push({
+              x: kx, y: tieY + ky, z: knotZ + kz,
+              nx: kx * 8, ny: ky * 10, nz: kz * 10 + 0.5,
+              mat: MAT_RIBBON, u: 0.85, v: 0.5
+            });
+          }
+        }
+
+        for (const side of [-1, 1]) {
+          for (let iu = 0; iu <= 48; iu++) {
+            const t = (iu / 48) * Math.PI * 2;
+            const cx = side * (0.24 + Math.cos(t) * 0.22);
+            const cy = tieY + 0.055 + Math.sin(t) * 0.12 - Math.cos(t) * side * 0.04;
+            const cz = knotZ + Math.sin(t) * 0.09 + 0.035;
+            for (let iw = -8; iw <= 8; iw++) {
+              const w = iw / 8;
+              staticPts.push({
+                x: cx, y: cy + w * 0.08, z: cz + Math.cos(w * Math.PI * 0.5) * 0.022,
+                nx: side * 0.32, ny: w * 0.45 + Math.sin(t) * 0.4, nz: 0.82,
+                mat: MAT_RIBBON, u: 0.6 + Math.sin(t) * 0.25, v: w
+              });
+            }
+          }
+
+          // Shorter, neat curving ribbon tails
+          const p0 = [side * 0.05, tieY - 0.05, knotZ + 0.01];
+          const p1 = [side * 0.26, tieY - 0.32, knotZ + 0.14];
+          const p2 = [side * 0.42, tieY - 0.68, knotZ + 0.05];
+          const p3 = [side * 0.30, tieY - 1.02, knotZ + 0.16];
+          for (let i = 0; i <= 54; i++) {
+            const t = i / 54, u = 1 - t;
+            const x = u*u*u*p0[0] + 3*u*u*t*p1[0] + 3*u*t*t*p2[0] + t*t*t*p3[0];
+            const y = u*u*u*p0[1] + 3*u*u*t*p1[1] + 3*u*t*t*p2[1] + t*t*t*p3[1];
+            const z = u*u*u*p0[2] + 3*u*u*t*p1[2] + 3*u*t*t*p2[2] + t*t*t*p3[2];
+            const notch = t > 0.93 ? (t - 0.93) / 0.07 : 0;
+            for (let iw = -8; iw <= 8; iw++) {
+              const w = iw / 8;
+              if (notch > 0 && Math.abs(w) < notch * 0.72) continue;
+              staticPts.push({
+                x: x + w * 0.062, y, z: z + w * Math.sin(t * 2.2) * 0.025,
+                nx: side * 0.22, ny: 0.2, nz: 0.94,
+                mat: MAT_RIBBON, u: 0.8 - t * 0.35, v: w
+              });
+            }
+          }
+        }
+      }
+
+      function initDust() {
+        const rng = createRng(441122);
+        dustParticles = [];
+        for (let i = 0; i < 42; i++) {
+          dustParticles.push({
+            x: rng(), y: 0.25 + rng() * 0.75, r: 0.7 + rng() * 1.4,
+            vx: 0.004 + rng() * 0.009, vy: -0.003 - rng() * 0.006,
+            alpha: 0.1 + rng() * 0.28, phase: rng() * Math.PI * 2
+          });
+        }
+      }
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+
+        fwCanvas.width = Math.floor(viewW * dpr);
+        fwCanvas.height = Math.floor(viewH * dpr);
+        fwCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        bouquetCanvas.width = Math.floor(viewW * dpr);
+        bouquetCanvas.height = Math.floor(viewH * dpr);
+        bCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        textCanvas.width = viewW;
+        textCanvas.height = viewH;
+        glowCanvas.width = Math.max(1, Math.floor(viewW * 0.25));
+        glowCanvas.height = Math.max(1, Math.floor(viewH * 0.25));
+
+        const isMobile = viewW < 640;
+        cellW = isMobile ? 6 : 7;
+        cellH = isMobile ? 7 : 8;
+        cols = Math.ceil(viewW / cellW);
+        rows = Math.ceil(viewH / cellH);
+        const total = cols * rows;
+
+        zBuf = new Float32Array(total);
+        matBuf = new Uint8Array(total);
+        lightBuf = new Float32Array(total);
+        rimBuf = new Float32Array(total);
+        uBuf = new Float32Array(total);
+        vBuf = new Float32Array(total);
+      }
+
+      // ============================================================
+      // 8. Bouquet Render Loop (Gentle Fade-In & Polished Dense Z-Buffer)
+      // ============================================================
+      function renderBouquet(dt) {
+        state.time += dt;
+        state.yawDeg = lerp(state.yawDeg, state.targetYawDeg, Math.min(1, dt * 8));
+
+        const swayYaw = Math.sin(state.time * 0.52) * 0.045;
+        const swayPitch = Math.cos(state.time * 0.38) * 0.015;
+        const yawRad = (state.yawDeg * Math.PI) / 180 + swayYaw;
+        const pitchRad = (state.pitchDeg * Math.PI) / 180 + swayPitch;
+        const cy = Math.cos(yawRad), sy = Math.sin(yawRad);
+        const cp = Math.cos(pitchRad), sp = Math.sin(pitchRad);
+
+        zBuf.fill(-1e9);
+        matBuf.fill(MAT_NONE);
+
+        const isMobile = viewW < 640;
+        const scale = Math.min(viewW, viewH) * (isMobile ? 0.22 : 0.215);
+        const camZ = 5.4;
+        const centerX = viewW * 0.5;
+        // Gently lifts upward as it blooms into lower-center zone
+        const liftOffset = (1 - state.bouquetOpacity) * 26;
+        const centerY = viewH * (isMobile ? 0.67 : 0.66) + liftOffset;
+
+        function splat(px, py, pz, nx, ny, nz, mat, u, v, radiusCells) {
+          const p1 = rotY(px, py, pz, cy, sy);
+          const p2 = rotX(p1[0], p1[1], p1[2], cp, sp);
+          const depth = p2[2];
+          const persp = camZ / (camZ - depth);
+          const sx = centerX + p2[0] * scale * persp;
+          const sy2 = centerY - p2[1] * scale * persp;
+
+          const col = (sx / cellW) | 0;
+          const row = (sy2 / cellH) | 0;
+          if (col < 0 || col >= cols || row < 0 || row >= rows) return;
+          if (depth <= zBuf[row * cols + col]) return;
+
+          const n1 = rotY(nx, ny, nz, cy, sy);
+          const n2 = rotX(n1[0], n1[1], n1[2], cp, sp);
+          const nLen = Math.hypot(n2[0], n2[1], n2[2]) || 1;
+          const nX = n2[0] / nLen, nY = n2[1] / nLen, nZ = n2[2] / nLen;
+
+          const diff = clamp(nX * LIGHT_DIR[0] + nY * LIGHT_DIR[1] + nZ * LIGHT_DIR[2], 0, 1);
+          const rim = Math.pow(1 - Math.abs(nZ), 1.9) * 0.58;
+          const spec = Math.pow(diff, 6) * 0.34;
+          const lighting = clamp(0.28 + diff * 0.7 + rim + spec, 0.18, 1.25);
+
+          for (let dr = -radiusCells; dr <= radiusCells; dr++) {
+            const rr = row + dr;
+            if (rr < 0 || rr >= rows) continue;
+            const rowOff = rr * cols;
+            for (let dc = -radiusCells; dc <= radiusCells; dc++) {
+              const cc = col + dc;
+              if (cc < 0 || cc >= cols) continue;
+              const idx = rowOff + cc;
+              const dBias = depth - (Math.abs(dr) + Math.abs(dc)) * 0.004;
+              if (dBias > zBuf[idx]) {
+                zBuf[idx] = dBias;
+                matBuf[idx] = mat;
+                lightBuf[idx] = lighting;
+                rimBuf[idx] = rim;
+                uBuf[idx] = u;
+                vBuf[idx] = v;
+              }
+            }
+          }
+        }
+
+        for (let i = 0; i < staticPts.length; i++) {
+          const p = staticPts[i];
+          splat(p.x, p.y, p.z, p.nx, p.ny, p.nz, p.mat, p.u, p.v, 1);
+        }
+
+        // Polished, ultra-dense tulip petal splatting
+        const openAngle = lerp(0.18, 0.68, state.bloom);
+        for (let ti = 0; ti < tulipDefs.length; ti++) {
+          const t = tulipDefs[ti];
+          const cx = Math.cos(t.tiltX), sx = Math.sin(t.tiltX);
+          const cz = Math.cos(t.tiltZ), sz = Math.sin(t.tiltZ);
+          for (let p = 0; p < 6; p++) {
+            const isInner = p % 2 === 1;
+            const ringAng = (p / 6) * Math.PI * 2 + t.yaw;
+            const cr = Math.cos(ringAng), sr = Math.sin(ringAng);
+            const flareMax = openAngle * (isInner ? 0.72 : 1.0);
+            const pHeight = 0.64 * t.scale * (isInner ? 0.94 : 1.0);
+            const pWidth = 0.285 * t.scale * (isInner ? 0.92 : 1.08);
+
+            for (let iu = 0; iu <= 20; iu++) {
+              const u = iu / 20;
+              const bulb = Math.sin(Math.pow(u, 0.72) * Math.PI);
+              const wShape = bulb * pWidth;
+              const flare = Math.pow(u, 1.25) * flareMax * 0.42 + bulb * (isInner ? 0.095 : 0.145) + 0.05;
+              for (let iv = -10; iv <= 10; iv++) {
+                const v = iv / 10;
+                const lr = flare - v * v * 0.085 * t.scale;
+                const lx = v * wShape;
+                const p1 = rotX(lx * cr - lr * sr, u * pHeight, lx * sr + lr * cr, cx, sx);
+                const p2 = rotZ(p1[0], p1[1], p1[2], cz, sz);
+                const n1 = rotX(v * 0.45 * cr - 0.88 * sr, 0.3 + (0.5 - u) * 0.35, v * 0.45 * sr + 0.88 * cr, cx, sx);
+                const n2 = rotZ(n1[0], n1[1], n1[2], cz, sz);
+                splat(t.x + p2[0], t.y + p2[1], t.z + p2[2], n2[0], n2[1], n2[2], MAT_PETAL, u, v, 1);
+              }
+            }
+            if (p % 2 === 0) {
+              for (const [du, dv] of t.dewdrops) {
+                const bulb = Math.sin(Math.pow(du, 0.72) * Math.PI);
+                const lr = Math.pow(du, 1.25) * flareMax * 0.42 + bulb * 0.145 + 0.068;
+                const lx = dv * bulb * pWidth;
+                const p1 = rotX(lx * cr - lr * sr, du * pHeight, lx * sr + lr * cr, cx, sx);
+                const p2 = rotZ(p1[0], p1[1], p1[2], cz, sz);
+                splat(t.x + p2[0], t.y + p2[1], t.z + p2[2], 0, 0.8, 0.6, MAT_DEW, 1, 0, 0);
+              }
+            }
+          }
+        }
+
+        bCtx.clearRect(0, 0, viewW, viewH);
+        bCtx.save();
+        bCtx.globalAlpha = state.bouquetOpacity;
+
+        textCtx.clearRect(0, 0, viewW, viewH);
+        const fontSize = isMobile ? 7.5 : 8.5;
+        textCtx.font = `700 ${fontSize}px "JetBrains Mono", monospace`;
+        textCtx.textAlign = 'center';
+        textCtx.textBaseline = 'middle';
+
+        const flashAmt = state.flashIntensity * 0.3;
+        const fR = state.flashRgb[0], fG = state.flashRgb[1], fB = state.flashRgb[2];
+        const pal = TULIP_PALETTE;
+
+        for (let r = 0; r < rows; r++) {
+          const rowOff = r * cols;
+          const py = r * cellH + cellH * 0.5;
+          for (let c = 0; c < cols; c++) {
+            const idx = rowOff + c;
+            const mat = matBuf[idx];
+            if (mat === MAT_NONE) continue;
+
+            const z = zBuf[idx];
+            let lum = lightBuf[idx];
+            const rim = rimBuf[idx];
+            const u = uBuf[idx];
+            const v = vBuf[idx];
+
+            // Soft edge contact occlusion between overlapping petals
+            let ao = 1.0;
+            if (c > 0 && matBuf[idx - 1] !== MAT_NONE && Math.abs(z - zBuf[idx - 1]) > 0.2) ao -= 0.22;
+            if (c < cols - 1 && matBuf[idx + 1] !== MAT_NONE && Math.abs(z - zBuf[idx + 1]) > 0.2) ao -= 0.22;
+            if (r > 0 && matBuf[idx - cols] !== MAT_NONE && Math.abs(z - zBuf[idx - cols]) > 0.2) ao -= 0.2;
+            if (r < rows - 1 && matBuf[idx + cols] !== MAT_NONE && Math.abs(z - zBuf[idx + cols]) > 0.2) ao -= 0.2;
+            lum *= Math.max(0.36, ao);
+
+            let ch = '*', cr = 255, cg = 255, cb = 255;
+
+            if (mat === MAT_PETAL) {
+              ch = WORD_STREAMS.petal[(c + r * 5) % WORD_STREAMS.petal.length];
+              lum *= 1 - Math.abs(Math.sin(v * Math.PI * 5)) * 0.09;
+              if (u < 0.26) {
+                const t = u / 0.26;
+                cr = lerp(pal.base[0], pal.deep[0], t); cg = lerp(pal.base[1], pal.deep[1], t); cb = lerp(pal.base[2], pal.deep[2], t);
+              } else if (u < 0.72) {
+                const t = (u - 0.26) / 0.46;
+                cr = lerp(pal.deep[0], pal.mid[0], t); cg = lerp(pal.deep[1], pal.mid[1], t); cb = lerp(pal.deep[2], pal.mid[2], t);
+              } else {
+                const t = (u - 0.72) / 0.28;
+                cr = lerp(pal.mid[0], pal.edge[0], t); cg = lerp(pal.mid[1], pal.edge[1], t); cb = lerp(pal.mid[2], pal.edge[2], t);
+              }
+            } else if (mat === MAT_PAPER) {
+              ch = WORD_STREAMS.paper[(c + r * 3) % WORD_STREAMS.paper.length];
+              const fold = clamp(lum * (v > 0.5 ? 1.06 : 0.76) * (0.72 + u * 0.34), 0.16, 1.15);
+              cr = lerp(pal.paperDeep[0], pal.paperLight[0], clamp(fold, 0, 1));
+              cg = lerp(pal.paperDeep[1], pal.paperLight[1], clamp(fold, 0, 1));
+              cb = lerp(pal.paperDeep[2], pal.paperLight[2], clamp(fold, 0, 1));
+              lum = 1.0;
+            } else if (mat === MAT_RIBBON) {
+              ch = WORD_STREAMS.ribbon[(c + r * 2) % WORD_STREAMS.ribbon.length];
+              const s = clamp(lum * (0.72 + u * 0.38), 0.1, 1.15);
+              if (s < 0.55) {
+                const t = s / 0.55;
+                cr = lerp(pal.ribbonDeep[0], pal.ribbonMid[0], t); cg = lerp(pal.ribbonDeep[1], pal.ribbonMid[1], t); cb = lerp(pal.ribbonDeep[2], pal.ribbonMid[2], t);
+              } else {
+                const t = (s - 0.55) / 0.45;
+                cr = lerp(pal.ribbonMid[0], pal.ribbonLight[0], t); cg = lerp(pal.ribbonMid[1], pal.ribbonLight[1], t); cb = lerp(pal.ribbonMid[2], pal.ribbonLight[2], t);
+              }
+              lum = 1.0;
+            } else if (mat === MAT_LEAF) {
+              ch = WORD_STREAMS.leaf[(c + r * 4) % WORD_STREAMS.leaf.length];
+              const g = clamp(lum * (0.68 + u * 0.36), 0.1, 1.0);
+              cr = lerp(18, 122, g); cg = lerp(54, 196, g); cb = lerp(34, 118, g);
+              lum = 1.0;
+            } else if (mat === MAT_STEM) {
+              ch = WORD_STREAMS.stem[(c + r * 3) % WORD_STREAMS.stem.length];
+              const g = clamp(lum * 0.85, 0.1, 1.0);
+              cr = lerp(24, 106, g); cg = lerp(64, 176, g); cb = lerp(38, 102, g);
+              lum = 1.0;
+            } else if (mat === MAT_BLOSSOM) {
+              ch = WORD_STREAMS.blossom[(c + r) % WORD_STREAMS.blossom.length];
+              const bc = u === 0 ? pal.blossomA : u === 1 ? pal.blossomB : pal.blossomC;
+              cr = bc[0]; cg = bc[1]; cb = bc[2];
+              lum = clamp(lum + 0.28, 0.78, 1.24);
+            } else {
+              ch = 'o'; cr = 255; cg = 252; cb = 246; lum = 1.2;
+            }
+
+            const rimMix = flashAmt * clamp(rim * 1.4, 0, 1);
+            const rr = cr * lum + (fR - cr * lum) * rimMix;
+            const gg = cg * lum + (fG - cg * lum) * rimMix;
+            const bb = cb * lum + (fB - cb * lum) * rimMix;
+
+            textCtx.fillStyle = `rgb(${clamp(Math.round(rr), 0, 255)},${clamp(Math.round(gg), 0, 255)},${clamp(Math.round(bb), 0, 255)})`;
+            textCtx.fillText(ch, c * cellW + cellW * 0.5, py);
+          }
+        }
+
+        // Soft warm offscreen glow pass behind sharp characters
+        glowCtx.clearRect(0, 0, glowCanvas.width, glowCanvas.height);
+        glowCtx.drawImage(textCanvas, 0, 0, glowCanvas.width, glowCanvas.height);
+
+        bCtx.save();
+        bCtx.globalCompositeOperation = 'screen';
+        bCtx.globalAlpha = 0.56 * state.bouquetOpacity;
+        bCtx.filter = 'blur(13px)';
+        bCtx.drawImage(glowCanvas, 0, 0, viewW, viewH);
+        bCtx.restore();
+
+        bCtx.drawImage(textCanvas, 0, 0);
+
+        // Subtle ambient golden dust near the flowers
+        for (let i = 0; i < dustParticles.length; i++) {
+          const d = dustParticles[i];
+          d.x += d.vx * dt; d.y += d.vy * dt;
+          if (d.x > 1.05) d.x = -0.05;
+          if (d.y < 0.2) d.y = 0.98;
+          const twinkle = 0.5 + 0.5 * Math.sin(state.time * 1.8 + d.phase);
+          bCtx.fillStyle = `rgba(255, 220, 178, ${(d.alpha * twinkle * state.bouquetOpacity).toFixed(2)})`;
+          bCtx.beginPath();
+          bCtx.arc(d.x * viewW, d.y * viewH, d.r, 0, Math.PI * 2);
+          bCtx.fill();
+        }
+
+        bCtx.restore();
+      }
+
+      // ============================================================
+      // 9. Choreography Controller & Replay
+      // ============================================================
+      function resetChoreography() {
+        state.elapsed = 0;
+        state.phase = 'bouquet';
+        state.orbLaunched = false;
+        state.titleRevealed = false;
+        state.bouquetOpacity = 0;
+        state.bloom = 0.25;
+        state.flashIntensity = 0;
+        fireworks = [];
+        particles = [];
+        skyGlows = [];
+        risingOrb = null;
+        mainTitleWrap.classList.remove('revealed');
+        activeWishes.forEach((w) => w.el.remove());
+        activeWishes = [];
+        fwCtx.clearRect(0, 0, viewW, viewH);
+      }
+
+      function updateChoreography(dt) {
+        state.elapsed += dt;
+
+        // Step 1 (0s - 2.2s): Gentle bouquet fade-in & subtle bloom opening
+        const t1 = easeOutCubic(state.elapsed / 2.2);
+        state.bouquetOpacity = t1;
+        state.bloom = lerp(0.25, 1.0, t1);
+
+        // Step 2 (~2.2s): Single rose-gold orb rises straight up from top-center of bouquet
+        if (state.elapsed >= 2.25 && !state.orbLaunched) {
+          state.orbLaunched = true;
+          state.phase = 'orb';
+          const safe = getBouquetSafeZone();
+          const apexY = viewH * (viewW < 640 ? 0.16 : 0.19);
+          risingOrb = new RisingOrb(safe.cx, safe.topCenterY, apexY);
+        }
+      }
+
+      // ============================================================
+      // 10. UI & Drag-to-Orbit Events
+      // ============================================================
+      beginBtn.addEventListener('click', () => setAudio(true));
+      soundBtn.addEventListener('click', () => setAudio(!state.audioEnabled));
+      replayBtn.addEventListener('click', resetChoreography);
+
+      bouquetCanvas.addEventListener('pointerdown', (e) => {
+        state.dragging = true;
+        state.lastX = e.clientX;
+        bouquetCanvas.setPointerCapture(e.pointerId);
+      });
+
+      bouquetCanvas.addEventListener('pointermove', (e) => {
+        if (!state.dragging) return;
+        const dx = e.clientX - state.lastX;
+        state.lastX = e.clientX;
+        state.targetYawDeg = clamp(state.targetYawDeg + dx * 0.42, -180, 180);
+      });
+
+      bouquetCanvas.addEventListener('pointerup', () => { state.dragging = false; });
+      bouquetCanvas.addEventListener('pointercancel', () => { state.dragging = false; });
+
+      // ============================================================
+      // 11. Main Loop
+      // ============================================================
+      let lastNow = performance.now();
+      function loop(now) {
+        const dt = Math.min((now - lastNow) / 1000, 0.05);
+        lastNow = now;
+        updateChoreography(dt);
+        renderFireworks(dt);
+        renderBouquet(dt);
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('resize', resize);
+
+      window.onload = () => {
+        resize();
+        buildGeometry();
+        initDust();
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
